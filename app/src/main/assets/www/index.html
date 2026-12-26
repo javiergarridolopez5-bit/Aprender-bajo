@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aprende bajo eléctrico</title>
-<meta name="claude:search" content="App para aprender a tocar el bajo eléctrico desde cero. Un bajo interactivo con sonido de bajo eléctrico real, 38 lecciones guiadas con tablatura o partitura en movimiento, un nivel para leer partituras, práctica con tu propio bajo por micrófono o grabación, práctica paso a paso, prueba de ritmo y preguntas con estrellas, además de 39 líneas de bajo, con clásicos famosos, metal, rock, funk, disco y motown, afinador para bajos de 4, 5 y 6 cuerdas con 22 afinaciones por estilos, metrónomo y juegos.">
+<meta name="claude:search" content="App para aprender a tocar el bajo eléctrico desde cero. Un bajo interactivo con sonido de bajo eléctrico real, 38 lecciones guiadas, prueba de nivel inicial con tablatura o partitura en movimiento, un nivel para leer partituras, práctica con tu propio bajo por micrófono o grabación, práctica paso a paso, prueba de ritmo y preguntas con estrellas, además de 39 líneas de bajo, con clásicos famosos, metal, rock, funk, disco y motown, afinador para bajos de 4, 5 y 6 cuerdas con 22 afinaciones por estilos, metrónomo y juegos.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Oleo+Script:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +88,15 @@ h1{font:700 clamp(2.1rem,8vw,3.2rem)/1 'Oleo Script',Georgia,serif;margin:0}
 @media(min-width:760px){.groups{grid-template-columns:repeat(5,1fr)}.groups .g4{grid-column:auto}.groups button{min-height:210px}}
 .ghead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ghead h2{margin:0}
 #gback{border:0;background:var(--card);border-radius:50%;width:44px;height:44px;flex:none;display:grid;place-content:center}
+.groups em{font-style:normal;font-weight:800;font-size:.8rem;background:#ffbf3c;color:#241300;border-radius:9px;padding:2px 9px;align-self:flex-start}
+#ltest{display:block;margin:18px auto 0}#ltest[hidden]{display:none}
+.ltop{display:flex;align-items:center;gap:14px;margin:16px 0}#lback{border:0;background:var(--card);border-radius:50%;width:44px;height:44px;flex:none;display:grid;place-content:center}
+#lbody h2{font-size:1.5rem;margin-bottom:12px}.lnum{margin:0 0 4px;font-weight:600}
+.lgo,.lopt{display:grid;gap:10px;margin:16px 0}.lopt .btn,.lgo .btn{min-height:54px;font-size:1.05rem}.lopt .big{min-height:120px;font-size:1.4rem;touch-action:manipulation;user-select:none;-webkit-user-select:none}.lopt .skip{border-color:#0000;background:none;color:var(--mute)}
+#lfb{min-height:1.6em;font-weight:800;font-size:1.15rem;color:var(--ink)}#lfb.yes{color:var(--ok)}
+#lbody .lres{font:700 clamp(2.6rem,12vw,4rem)/1.05 'Oleo Script',Georgia,serif;color:var(--acc)}
+.lareas div{display:grid;grid-template-columns:90px 1fr 56px;gap:12px;align-items:center;padding:6px 0}.lareas i{height:12px;border-radius:9px;background:var(--line);overflow:hidden}.lareas u{display:block;height:100%;background:var(--hit)}.lareas span{font-size:.9rem;color:var(--mute);text-align:right}
+@media(min-width:700px){.lopt,.lgo{max-width:560px}}
 .cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
 .cells button{border:3px solid #0000;border-radius:18px;background:var(--card);padding:12px;min-height:148px;text-align:left;display:flex;flex-direction:column;gap:8px}
 .cells i{font-style:normal;font-weight:800;width:36px;height:36px;border-radius:50%;display:grid;place-content:center;background:var(--card2)}
@@ -226,9 +235,14 @@ footer{padding-block:40px 24px}footer p{font-size:.85rem}footer a{color:var(--ac
   <div class="bar"><button class="btn main" id="pgo"></button><button class="btn main" id="pnext"></button><button class="btn" id="pmic" aria-pressed="false">Usar mi bajo (micrófono)</button></div>
   <details class="rec" id="prec" data-for="player"></details>
 </section>
+<section id="level" hidden>
+  <div class="ltop"><button id="lback" aria-label="Salir de la prueba" data-i="back"></button><progress id="lbar" max="12" value="0" aria-label="Avance de la prueba"></progress></div>
+  <div id="lbody"></div>
+</section>
 <section id="lessons">
   <button id="cont"></button>
   <div id="list"></div>
+  <button class="btn" id="ltest">Hacer la prueba de nivel</button>
 </section>
 <section id="lines" hidden><p>Elige una línea, escúchala en bucle y después tócala tú. Aquí ves el primer compás de cada una.</p><div class="bar" id="lset"></div><div id="llist"></div></section>
 <section id="tuner" hidden>
@@ -560,20 +574,78 @@ function sight(){const S=[[0,0],[0,1],[0,3],[1,0],[1,2],[1,3],[2,0],[2,2],[2,3],
   for(let b=0;b<12;b++){if(b)go();if(rnd(3)){out.push([...S[k],'-'],z)}else{out.push([...S[k]]);go();out.push([...S[k]])}}
   return [...out,[1,3,'-'],...rep(z,7)]}
 
+// Prueba de nivel: tres bloques de cuatro preguntas; se pasa al siguiente con tres aciertos
+let T=null;
+const START=['Principiante','Intermedio','Avanzado','Técnicas'];
+let myLevel=load('bajo-nivel',null);if(!START.includes(myLevel))myLevel=null;
+const one=a=>a[rnd(a.length)];
+const TEST=[[
+ ()=>({a:'Diapasón',q:'En afinación estándar, ¿cuál es la cuerda más grave?',o:['Mi','Sol','La','Re']}),
+ ()=>{const [s,n]=one([[1,0],[1,2],[0,7],[2,5]]);return {a:'Diapasón',q:`Toca en el diapasón un ${NOTES[n]} en la cuerda ${name(OPEN[s])}.`,tap:(S,F)=>S===s&&midi(S,F)%12===n,was:()=>`Estaba en el traste ${(n-OPEN[s]%12+12)%12}`}},
+ ()=>({a:'Teoría',q:'En un compás de cuatro pulsos, ¿cuántos pulsos dura una blanca?',o:['2','1','4','3']}),
+ ()=>({a:'Ritmo',q:'Escucha cuatro clics y sigue tú el pulso: toca 8 veces a la misma velocidad.',beat:75})
+],[
+ ()=>{const [r,g,b,c]=one([['Do','Sol','Fa','La'],['Re','La','Sol','Si'],['Sol','Re','Do','Mi'],['La','Mi','Re','Fa']]);return {a:'Teoría',q:`¿Cuál es la quinta de ${r}?`,o:[g,b,c]}},
+ ()=>{const [s,f]=one([[0,3],[0,5],[1,3]]),m=midi(s,f)+12;return {a:'Diapasón',q:`La casilla marcada es un ${name(m)}. Toca su octava aguda.`,mark:[s,f],tap:(S,F)=>midi(S,F)===m,was:()=>`Estaba en la cuerda ${name(OPEN[s+2])}, traste ${f+2}`}},
+ ()=>{const [n,t]=one([['Mayor',4],['Menor',3]]);const r=33+rnd(5);return {a:'Oído',q:'Escucha este arpegio. ¿De qué tipo es?',o:n==='Mayor'?['Mayor','Menor','Disminuido']:['Menor','Mayor','Disminuido'],snd:[r,r+t,r+7,r+12,r+7,r+t,r]}},
+ ()=>({a:'Teoría',q:'En un blues de 12 compases en La, ¿qué tres acordes se usan?',o:['La, Re y Mi','La, Do y Sol','La, Re y Sol']})
+],[
+ ()=>({a:'Teoría',q:'¿Qué notas forman un Re menor séptima?',o:['Re, Fa, La y Do','Re, Fa♯, La y Do','Re, Fa, La y Do♯']}),
+ ()=>{const p=one([[1,2],[2,2],[3,0],[3,5]]),n=name(midi(...p));return {a:'Lectura',q:'¿Qué nota es esta?',pic:[p],o:[n,...['Do','Re','Mi','Fa','Sol','La','Si'].filter(x=>x!==n).sort(()=>Math.random()-.5).slice(0,3)]}},
+ ()=>({a:'Ritmo',q:'Ahora a contratiempo: tras cuatro clics, toca justo en medio de cada clic, 8 veces.',beat:70,off:1}),
+ ()=>({a:'Teoría',q:'Sobre un acorde de Sol7, ¿qué escala encaja nota por nota?',o:['Sol mixolidia','Sol dórica','Sol mayor']})
+]];
+const lv=h=>{$('lbody').innerHTML=h};
+const lbtn=(id,fn)=>$(id).onclick=fn;
+function openTest(){stop();T={b:0,i:0,ok:0,n:0,area:{},on:false};document.body.classList.add('in');applyTun(0);for(const k in TABS)$(TABS[k]).hidden=true;$('ctrl').hidden=true;$('level').hidden=false;$('lback').hidden=false;
+  lv(`<h2>¿Qué nivel tienes con el bajo?</h2><p>Unas preguntas cortas de diapasón, teoría, oído y ritmo, y te digo por dónde empezar. Se tarda unos dos minutos y puedes repetirla cuando quieras.</p><div class="lgo"><button class="btn main" id="l1">Hacer la prueba</button><button class="btn" id="l2">Empiezo de cero</button><button class="btn" id="l3">Ahora no</button></div>`);
+  $('lbar').value=0;lbtn('l1',nextQ);lbtn('l2',()=>{setLevel('Principiante');closeTest();openGroup('Principiante')});lbtn('l3',closeTest);scrollTo(0,0)}
+function closeTest(){save('bajo-visto',1);clearTimeout(T&&T.w);T=null;stop();choke();unmark();document.querySelectorAll('.next').forEach(b=>b.classList.remove('next'));paint();document.body.classList.remove('in');$('level').hidden=true;renderList();tab('t1')}
+lbtn('lback',closeTest);
+function setLevel(l){myLevel=l;save('bajo-nivel',l);save('bajo-visto',1)}
+function nextQ(){
+  const q=T.q=TEST[T.b][T.i]();T.on=true;T.beats=null;choke();document.querySelectorAll('.next').forEach(b=>b.classList.remove('next'));
+  $('lbar').value=T.n;
+  lv(`<p class="lnum">Pregunta ${T.n+1}</p><h2></h2>${q.pic?fig(q.pic,1,70,{v:'score'}):''}<div class="lopt"></div><p id="lfb" aria-live="polite"></p>`);
+  $('lbody').querySelector('h2').textContent=q.q;const box=$('lbody').querySelector('.lopt'),add=(t,fn,c='btn')=>{const b=document.createElement('button');b.className=c;b.textContent=t;b.onclick=fn;box.append(b);return b};
+  if(q.mark){const c=cells[q.mark.join('-')];c.classList.add('next');reveal(c)}else if(q.tap)document.querySelector('.scroll').scrollLeft=0;paint();
+  if(q.snd){const play=()=>{audio();choke();q.snd.forEach((m,k)=>pluck(m,ac.currentTime+.1+k*.38,.42))};add('Escuchar otra vez',play);play()}
+  if(q.o)[...q.o].sort(()=>Math.random()-.5).forEach(t=>add(t,()=>answer(t===q.o[0],`Era: ${q.o[0]}`)));
+  if(q.beat){const b=add('Empezar',null,'btn main big');b.onclick=e=>{if(!T.beats)goBeat(b);else if(!e.detail)beatHit()};b.onpointerdown=e=>{if(T.beats){e.preventDefault();beatHit()}}}
+  add('No lo sé',()=>answer(false,q.o?`Era: ${q.o[0]}`:q.was?q.was():'No pasa nada'),'btn skip');scrollTo(0,0)
+}
+function goBeat(b){const q=T.q,d=60/q.beat;audio();const t0=ac.currentTime+.4;T.beats={t0,d,h:[],b};for(let i=0;i<(q.off?13:4);i++)tone(i%4?900:1400,t0+i*d,.05,'square',.2,4000);
+  b.textContent='Escucha…';T.w=setTimeout(()=>{if(T&&T.beats)b.textContent='Toca aquí'},(.4+d*3.3)*1000)}
+function beatHit(){const B=T.beats,q=T.q;if(!T.on)return;const t=ac.currentTime-(ac.outputLatency||0);if(t<B.t0+B.d*3.3)return;
+  B.h.push(t);B.b.textContent=`Toca aquí (${B.h.length} de 8)`;if(B.h.length<8)return;
+  let ok,ms;if(q.off){const e=B.h.map(h=>{const p=(h-B.t0)/B.d;return Math.abs(p-Math.floor(p)-.5)*B.d*1000});ms=e.reduce((a,x)=>a+x)/8;ok=e.filter(x=>x<110).length>=6}
+  else{const e=B.h.slice(1).map((h,i)=>Math.abs(h-B.h[i]-B.d)*1000);ms=e.reduce((a,x)=>a+x)/7;ok=ms<65}
+  answer(ok,`Te has desviado ${Math.round(ms)} ms de media`,ok?`Bien: ${Math.round(ms)} ms de desvío medio`:'')}
+function testTap(s,f){audio();choke();pluck(midi(s,f),ac.currentTime,1.6);flash(s,f,450);if(T.on&&T.q&&T.q.tap)answer(T.q.tap(s,f),T.q.was())}
+function answer(ok,bad,good){if(!T.on)return;T.on=false;const a=T.area[T.q.a]??=[0,0];a[1]++;if(ok){a[0]++;T.ok++}T.n++;T.i++;
+  $('lbody').querySelectorAll('.lopt button').forEach(b=>b.disabled=true);$('lfb').textContent=ok?good||'¡Correcto!':bad+'.';$('lfb').className=ok?'yes':'';$('lbar').value=T.n;
+  T.w=setTimeout(()=>{if(!T)return;if(T.i<4)return nextQ();if(T.ok<3)return result(T.b);if(T.b===2)return result(3);T.b++;T.i=T.ok=0;nextQ()},ok?900:1900)}
+const SAY=['Lo mejor es asentar las bases: conocer las cuerdas, pulsar con soltura y llevar el pulso.','Tienes las bases. Te toca trabajar quintas, octavas, escalas y tu primer blues.','Te manejas bien. Es el momento de los arpegios, el walking y las síncopas.','Dominas lo que pregunta esta prueba. Aprovecha para pulir técnicas como el slap y practicar las líneas más exigentes.'];
+function result(k){choke();document.querySelectorAll('.next').forEach(b=>b.classList.remove('next'));paint();T.q=null;$('lbar').value=12;setLevel(START[k]);
+  lv(`<p class="lnum">Tu nivel</p><h2 class="lres">${['Principiante','Intermedio','Avanzado','Experto'][k]}</h2><p>${SAY[k]}</p><div class="lareas">${Object.entries(T.area).map(([a,[o,n]])=>`<div><b>${a}</b><i><u style="width:${o/n*100}%"></u></i><span>${o} de ${n}</span></div>`).join('')}</div>
+   <div class="lgo"><button class="btn main" id="l1">Empezar en ${START[k]}</button><button class="btn" id="l2">Repetir la prueba</button></div><p>La prueba no mide tu técnica con el instrumento. Si crees que tu nivel es otro, elígelo:</p><div class="bar">${START.slice(0,3).filter((s,j)=>j!==k).map(s=>`<button class="btn" data-l="${s}">${s}</button>`).join('')}</div>`);
+  const go=l=>{setLevel(l);closeTest();openGroup(l)};lbtn('l1',()=>go(START[k]));lbtn('l2',openTest);$('lbody').querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>go(b.dataset.l));scrollTo(0,0)}
+
 // Lecciones por grupos: primero las tarjetas de grupo y, dentro, sus lecciones
 const ABOUT={'Principiante':'Primeras notas, ritmo y escala de Do','Intermedio':'Quintas, octavas, blues y escalas','Avanzado':'Arpegios, walking y síncopas','Técnicas':'Ligados, slides, notas muertas y slap','Leer partituras':'Clave de fa, figuras y lectura a primera vista'};
 let LV=null;
 function openGroup(lv){LV=lv;renderList();const y=$('list').getBoundingClientRect().top+scrollY-(lv==null?90:12);scrollTo(0,Math.max(0,lv==null?Math.min(scrollY,y):y))}
 // Atrás: cierra la lección, luego el grupo. Devuelve si había algo que cerrar
-function goBack(){if(P){closeP();return true}if(cur==='t1'&&LV!=null){openGroup(null);return true}return false}
+function goBack(){if(T){closeTest();return true}if(P){closeP();return true}if(cur==='t1'&&LV!=null){openGroup(null);return true}return false}
 function renderList(){
-  let n=0;const todo=l=>starN(l[0])<3,nx=VIEW==='score'&&LEVELS['Leer partituras'].find(todo)||ALL.find(todo);
+  let n=0;const todo=l=>starN(l[0])<3,nx=VIEW==='score'&&LEVELS['Leer partituras'].find(todo)||(myLevel&&ALL.slice(ALL.indexOf(LEVELS[myLevel][0])).find(todo))||ALL.find(todo);
   $('cont').innerHTML=nx?`<span>${ALL.some(l=>starN(l[0]))?'Continúa con':'Empieza por aquí'}<b>${nx[1]}</b></span><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>`:`<span>Has conseguido las ${ALL.length*3} estrellas<b>Practica ahora las líneas de bajo</b></span>`;
   $('cont').onclick=()=>nx?openLesson(nx[0]):tab('t3');
-  $('cont').hidden=LV!=null;$('list').className=LV==null?'groups':'inside';
+  $('cont').hidden=$('ltest').hidden=LV!=null;$('ltest').textContent=myLevel?'Repetir la prueba de nivel':'Hacer la prueba de nivel';$('ltest').onclick=openTest;
+  $('list').className=LV==null?'groups':'inside';
   if(LV==null){
     $('list').innerHTML=Object.entries(LEVELS).map(([lv,ls],k)=>{const s=ls.reduce((a,l)=>a+starN(l[0]),0),m=ls.length*3;
-      return `<button data-lv="${lv}" class="g${k}"><b>${lv}</b><span>${ABOUT[lv]}</span><small>${ls.length} lecciones</small><i role="img" aria-label="${s} de ${m} estrellas"><u style="width:${s/m*100}%"></u></i><small>${s} de ${m} estrellas</small></button>`}).join('');
+      return `<button data-lv="${lv}" class="g${k}"><b>${lv}</b>${lv===myLevel?'<em>Tu nivel</em>':''}<span>${ABOUT[lv]}</span><small>${ls.length} lecciones</small><i role="img" aria-label="${s} de ${m} estrellas"><u style="width:${s/m*100}%"></u></i><small>${s} de ${m} estrellas</small></button>`}).join('');
     $('list').querySelectorAll('button').forEach(b=>b.onclick=()=>openGroup(b.dataset.lv));return}
   const ls=LEVELS[LV],go=ls.find(l=>starN(l[0])<3);
   $('list').innerHTML=`<div class="ghead"><button id="gback" aria-label="Volver a los grupos">${icon('back')}</button><h2>${LV}</h2></div><div class="cells">${ls.map((l,k)=>`<button data-id="${l[0]}" class="${starN(l[0])===3?'full':l===go?'go':''}"><i>${k+1}</i><b>${l[1]}</b><span class="stars" role="img" aria-label="${starN(l[0])} de 3 estrellas">${stars(l[0])}</span></button>`).join('')}</div>`;
@@ -780,6 +852,7 @@ NAT.forEach(n=>{const b=document.createElement('button');b.className='btn';b.tex
     mark();status(`Racha: ${streak}.`)};$('opts').append(b)});
 for(const k in GAMES){const b=document.createElement('button');b.className='btn';b.id='g-'+k;b.innerHTML=icon(k)+GAMES[k][0];b.onclick=()=>pick(k);$('games').append(b)}
 function tap(s,f){
+  if(T){testTap(s,f);return}
   if(P){const m=midi(s,f);audio();if(P.mode==='tempo'&&P.run){choke();pluck(m,ac.currentTime,1);judge(ac.currentTime-(ac.outputLatency||0),m,true);return}
     if(P.run)return;const w=P.mode==='step'&&P.seq[P.i];choke();pluck(m,ac.currentTime,2,w&&w[0]===s&&w[1]===f?w[2]:'');flash(s,f,350);
     if(P.mode==='step'&&P.seq[P.i]&&!stepNote(m,true)){const b=cells[s+'-'+f];b.classList.remove('hit');b.classList.add('bad');setTimeout(()=>{b.classList.remove('bad');paint()},500)}return}
@@ -1074,6 +1147,8 @@ for(const k in TABS)$(k).onclick=()=>{if(k==='t1'){LV=null;renderList()}tab(k)};
 hud();renderList();renderLines();markView();
 try{const [i,t]=(sessionStorage.getItem('bajo-abierta')||'').split(',');sessionStorage.removeItem('bajo-abierta');if(i==='tuner'&&Date.now()-t<2e4){tab('t4');$('tmsg').textContent='Si ya has dado permiso, pulsa otra vez «Activar micrófono».'}
   else if(t&&Date.now()-t<2e4){openLesson(+i);setMode('step');say('Si ya has dado permiso, pulsa otra vez «Usar mi bajo».')}}catch(e){}
+// La primera vez se ofrece la prueba; quien ya tiene progreso la encuentra en Lecciones
+if(!P&&cur==='t1'&&!load('bajo-visto',0)&&!myLevel&&!G.xp&&!Object.keys(ST).length)openTest();
 </script>
 </body>
 </html>
