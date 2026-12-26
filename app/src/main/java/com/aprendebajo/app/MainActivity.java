@@ -136,10 +136,10 @@ public class MainActivity extends Activity {
         archivo = null;
     }
 
-    /** Atrás cierra primero la lección abierta. */
+    /** Atrás cierra primero la lección abierta y luego su grupo. */
     @Override
     public void onBackPressed() {
-        web.evaluateJavascript("(function(){try{if(P){closeP();return 1}}catch(e){}return 0})()", r -> {
+        web.evaluateJavascript("(function(){try{return goBack()?1:0}catch(e){return 0}})()", r -> {
             if (!"1".equals(r)) finish();
         });
     }
