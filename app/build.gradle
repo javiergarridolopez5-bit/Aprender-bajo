@@ -1,0 +1,34 @@
+plugins { id 'com.android.application' }
+
+// Clave propia opcional (secretos del repositorio). Sin ella se firma con la clave de pruebas.
+def clave = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'com.aprendebajo.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.aprendebajo.app'
+        minSdk 26
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName "1.${versionCode}"
+    }
+    signingConfigs {
+        if (clave) propia {
+            storeFile file(clave)
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS')
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig clave ? signingConfigs.propia : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

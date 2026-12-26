@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un trozo de mástil: madera, trastes, marcador y cuatro cuerdas -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#43271A" android:pathData="M34,0h40v108h-40z" />
+    <path android:fillColor="#CFC9BC" android:pathData="M34,34h40v3h-40z M34,71h40v3h-40z" />
+    <path android:fillColor="#FFBF3C" android:pathData="M54,54m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+    <path android:fillColor="#EEF2F2" android:pathData="M38.5,0h3.5v108h-3.5z M47.5,0h2.800v108h-2.800z M57,0h2.200v108h-2.200z M66.5,0h1.600v108h-1.600z" />
+</vector>
